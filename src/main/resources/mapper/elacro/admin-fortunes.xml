@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.admin.fortunes">
+    <resultMap id="fortune" type="com.pcwk.ehr.admin.AdminFortunesRow">
+        <id column="seq" property="seq"/>
+        <result column="luck_ty" property="type"/>
+        <result column="luck" property="luck"/>
+        <result column="row_version" property="rowVersion"/>
+    </resultMap>
+
+    <sql id="filter">
+        WHERE luck_ty IN (10, 20, 30, 40, 50)
+        <if test="type != null">
+            AND luck_ty = #{type}
+        </if>
+        <if test="query != null and query != ''">
+            AND (INSTR(LOWER(luck), LOWER(#{query})) &gt; 0 OR TO_CHAR(seq) = #{query})
+        </if>
+    </sql>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM luck_text_tb <include refid="filter"/>
+    </select>
+    <select id="list" resultMap="fortune">
+        SELECT seq, luck_ty, luck, row_version
+        FROM (
+            SELECT seq, luck_ty, luck, row_version, ROW_NUMBER() OVER (ORDER BY seq DESC) AS rn
+            FROM luck_text_tb
+            <include refid="filter"/>
+        )
+        WHERE rn BETWEEN #{firstRow} AND #{lastRow}
+        ORDER BY rn
+    </select>
+    <select id="find" resultMap="fortune" useCache="false">
+        SELECT seq, luck_ty, luck, row_version FROM luck_text_tb
+        WHERE seq = #{seq} AND luck_ty IN (10, 20, 30, 40, 50)
+    </select>
+
+    <!-- Serialize the comparison and write, including two simultaneous inserts into different pools. -->
+    <update id="lockWrites">
+        LOCK TABLE luck_text_tb IN SHARE ROW EXCLUSIVE MODE WAIT 5
+    </update>
+    <select id="otherReadings" resultType="string" fetchSize="200" useCache="false">
+        SELECT luck FROM luck_text_tb WHERE luck IS NOT NULL
+        <if test="seq != null">AND seq != #{seq}</if>
+    </select>
+    <insert id="insert">
+        INSERT INTO luck_text_tb (seq, luck_ty, luck, row_version)
+        VALUES (admin_luck_text_seq.NEXTVAL, #{type}, #{luck}, 0)
+    </insert>
+    <update id="update">
+        UPDATE luck_text_tb SET luck = #{luck}, row_version = row_version + 1
+        WHERE seq = #{seq} AND row_version = #{rowVersion}
+          AND luck_ty IN (10, 20, 30, 40, 50)
+    </update>
+</mapper>

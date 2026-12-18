@@ -1,0 +1,220 @@
+.member-copy {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.7;
+    word-break: keep-all;
+}
+
+.member-copy strong,
+.local-share-note {
+    color: var(--gold);
+    font-weight: 650;
+}
+
+/* The two flexible rows center the card unless the header needs the space. */
+@media (max-width: 768px), (max-width: 1024px) and (pointer: coarse) {
+    .inner-page.today-result {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(max-content, 1fr) max-content minmax(0, 1fr);
+        align-items: start;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .inner-page.today-result .inner-main {
+        padding-block: 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    .today-result .result {
+        --reading-gap: 16px;
+        padding-block: clamp(16px, 3dvh, 28px);
+    }
+
+    .today-result .mascot { height: clamp(72px, 12dvh, 112px); }
+    .today-result .result h1 {
+        margin-block: 10px 6px;
+        font-size: clamp(24px, 6.8vw, 30px);
+    }
+
+    .today-result .result-profile { font-size: .9375rem; }
+    .today-result .tabs { margin-top: clamp(10px, 2dvh, 18px); }
+    .today-result .tabs button {
+        flex: 1 1 0;
+        min-width: min-content;
+        min-height: 44px;
+    }
+
+    /* Keep short readings aligned when switching tabs. Longer readings can grow. */
+    .today-result .reading {
+        display: flex;
+        align-items: center;
+        padding-top: var(--reading-gap);
+        min-height: calc(3lh + var(--reading-gap));
+        line-height: 1.65;
+        text-wrap: pretty;
+    }
+
+    .today-result .result > .btn,
+    .today-result .result > .field-row { margin-top: calc(var(--reading-gap) + 4px); }
+    .today-result .result .btn { min-height: 50px; }
+}
+
+@media (max-width: 480px) {
+    .today-result .reading { min-height: calc(4lh + var(--reading-gap)); }
+}
+
+@media (max-width: 768px) and (max-height: 680px) {
+    .today-result .result {
+        --reading-gap: 12px;
+        padding-block: 16px 18px;
+    }
+    .today-result .result h1 { margin-block: 6px 4px; }
+    .today-result .tabs { margin-top: 10px; }
+}
+
+.result-profile {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.result-profile time {
+    color: var(--gold);
+}
+
+.result .field-row a:only-child {
+    grid-column: 1 / -1;
+}
+
+.shared-reading {
+    text-align: left;
+    margin-top: 24px;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+}
+
+.shared-reading h2 {
+    font-size: 1.15rem;
+    color: var(--gold);
+}
+
+.shared-reading .reading {
+    padding-top: 6px;
+}
+
+.inner-main:has(.shared-reading) {
+    padding-block: clamp(20px, 5vw, 72px);
+}
+
+#history-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+}
+
+.history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+
+.history-row > :first-child {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+a.history-row > :last-child {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    color: var(--gold);
+}
+
+a.history-row:hover > :last-child,
+.share-links button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+#pagination:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+#pagination button {
+    min-width: 40px;
+    min-height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+}
+
+#pagination button:hover {
+    border-color: var(--gold);
+}
+
+#pagination button[aria-current="page"] {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.share-links {
+    display: flex;
+    justify-content: space-around;
+    gap: 8px;
+    margin-block: 8px;
+}
+
+.share-links button {
+    display: grid;
+    justify-items: center;
+    padding: 0;
+    gap: 9px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.share-links img {
+    border-radius: 10px;
+}
+
+#share-status {
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+#share-url {
+    min-width: 0;
+    width: 100%;
+    padding: 10px;
+    background: var(--ink);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+#share-form .btn {
+    width: 100%;
+}

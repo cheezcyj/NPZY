@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.admin.members">
+    <!-- INSTR treats search terms such as % and _ literally. -->
+    <sql id="filters">
+        <where>
+            <if test="query != null and query != ''">
+                AND (INSTR(LOWER(a.id), LOWER(#{query})) &gt; 0
+                  OR INSTR(LOWER(a.nickname), LOWER(#{query})) &gt; 0)
+            </if>
+            <if test="status != null and status != ''">
+                AND a.account_status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM account_tb a
+        <include refid="filters" />
+    </select>
+
+    <sql id="profile">
+        a.id, a.nickname, a.account_status AS accountStatus,
+        TO_CHAR(a.joined_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS joinedDate
+    </sql>
+
+    <select id="list" resultType="com.pcwk.ehr.admin.AdminMembersRow">
+        SELECT p.id, p.nickname, p.accountStatus, p.joinedDate,
+               (SELECT TO_CHAR(MAX(h.fortune_date), 'YYYY-MM-DD')
+                  FROM fortune_history h WHERE h.id = p.id) AS latestDate
+        FROM (
+            SELECT <include refid="profile" />,
+                   ROW_NUMBER() OVER (ORDER BY a.joined_at DESC NULLS LAST, a.id) AS row_no
+            FROM account_tb a
+            <include refid="filters" />
+        ) p
+        WHERE p.row_no BETWEEN #{firstRow} AND #{lastRow}
+        ORDER BY p.row_no
+    </select>
+
+    <select id="find" parameterType="string" resultType="com.pcwk.ehr.admin.AdminMembersRow">
+        SELECT <include refid="profile" />, a.session_version AS sessionVersion,
+               (SELECT COUNT(*) FROM fortune_history h WHERE h.id = a.id) AS historyCount
+        FROM account_tb a
+        WHERE a.id = #{value, jdbcType=VARCHAR}
+    </select>
+
+    <select id="recentDates" parameterType="string" resultType="string">
+        SELECT TO_CHAR(fortune_date, 'YYYY-MM-DD')
+        FROM (
+            SELECT fortune_date FROM fortune_history
+            WHERE id = #{value, jdbcType=VARCHAR}
+            ORDER BY fortune_date DESC
+        )
+        WHERE ROWNUM &lt;= 5
+        ORDER BY fortune_date DESC
+    </select>
+
+    <!-- Apply each transition only to the exact revision the administrator saw. -->
+    <update id="changeStatus">
+        UPDATE account_tb
+           SET account_status = #{target}, session_version = session_version + 1
+         WHERE id = #{id}
+           AND session_version = #{version}
+           AND ((account_status = 'ACTIVE' AND #{target} = 'SUSPENDED')
+             OR (account_status = 'SUSPENDED' AND #{target} = 'ACTIVE'))
+    </update>
+</mapper>

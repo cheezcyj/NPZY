@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a102e">
+    <title>운세 보기 | NEPALZZAYA</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/fortune.css">
+</head>
+<body class="home-page">
+<picture class="scene" aria-hidden="true">
+    <source media="(max-width: 680px) and (orientation: portrait), (max-aspect-ratio: 10/11)" srcset="images/fortune-mobile.webp">
+    <img src="images/fortune-night.webp" fetchpriority="high" alt="">
+</picture>
+<header class="site-header">
+    <a class="brand" href="../user/mainPage.do" aria-label="NEPALZZAYA 홈">NEPALZZAYA</a>
+    <nav aria-label="회원 메뉴">
+        <a href="../ELCARO/loginView.do">로그인</a>
+        <a class="nav-outline" href="../ELCARO/SignUp.do">회원가입</a>
+    </nav>
+</header>
+<main class="hero choice">
+    <a class="back-link" href="../user/mainPage.do"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg> 돌아가기</a>
+    <h1>운세를 어떻게<br><span>볼까요?</span></h1>
+    <p>로그인하면 지난 운세도 다시 볼 수 있어요.</p>
+    <a class="btn btn-primary start" href="../ELCARO/notMemberInsert.do">비회원으로 보기 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></a>
+    <a class="btn btn-subtle start" href="../ELCARO/loginView.do">로그인하고 보기</a>
+</main>
+</body>
+</html>

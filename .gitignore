@@ -1,0 +1,20 @@
+# Local database connection and exported data
+database.properties
+/ELCARO.sql
+
+# Maven, Tomcat and application output
+/target/
+/.tomcat-run/
+/logs/
+*.class
+
+# Editor and local tooling
+/.apt_generated/
+/.apt_generated_tests/
+/.classpath
+/.project
+/.settings/
+/.springBeans
+/.idea/
+/.vscode/
+/.github/modernize/

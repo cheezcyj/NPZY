@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr">
+    <resultMap type="LogInVO" id="userMap">
+        <id column="id" property="userId" />
+        <result column="password" property="passwd" />
+        <result column="nickname" property="nickName" />
+        <result column="mbti_type" property="mbti" />
+        <result column="ani_name" property="ani" />
+        <result column="session_version" property="sessionVersion" />
+    </resultMap>
+
+    <select id="findForLogin" parameterType="string" resultMap="userMap" useCache="false">
+        SELECT a.id, a.password, a.nickname, an.ani_name, m.mbti_type, a.session_version
+        FROM account_tb a
+        JOIN ani_tb an ON a.ani = an.ani
+        JOIN mbti_tb m ON a.mbti = m.mbti
+        WHERE a.id = #{value, jdbcType=VARCHAR}
+          AND a.account_status = 'ACTIVE'
+    </select>
+
+    <update id="upgradePassword" parameterType="map">
+        UPDATE account_tb
+           SET password = #{replacement, jdbcType=VARCHAR}
+         WHERE id = #{userId, jdbcType=VARCHAR}
+           AND account_status = 'ACTIVE'
+           AND password = #{previous, jdbcType=VARCHAR}
+    </update>
+
+    <delete id="deleteUserUrl" parameterType="string">
+        DELETE FROM url_tb WHERE id = #{value, jdbcType=VARCHAR}
+    </delete>
+
+    <delete id="deleteUserResult" parameterType="string">
+        DELETE FROM result_tb WHERE id = #{value, jdbcType=VARCHAR}
+    </delete>
+
+    <delete id="deleteUserAccount" parameterType="string">
+        DELETE FROM account_tb WHERE id = #{value, jdbcType=VARCHAR}
+    </delete>
+</mapper>

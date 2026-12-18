@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.admin.auth">
+    <select id="version" resultType="long" useCache="false">
+        SELECT auth_version FROM npzy_admin WHERE admin_id = #{value} AND enabled = 'Y'
+    </select>
+    <select id="memberVersion" resultType="long" useCache="false">
+        SELECT session_version FROM account_tb WHERE id = #{value} AND account_status = 'ACTIVE'
+    </select>
+    <select id="lockLogin" resultType="map" useCache="false">
+        SELECT password_hash AS "digest", auth_version AS "version"
+        FROM npzy_admin WHERE admin_id = #{value} AND enabled = 'Y'
+          AND (locked_until IS NULL OR locked_until &lt;= SYSTIMESTAMP)
+        FOR UPDATE
+    </select>
+    <update id="failure">
+        UPDATE npzy_admin
+        SET failed_attempts = MOD(failed_attempts + 1, 5),
+            locked_until = CASE WHEN failed_attempts >= 4 THEN SYSTIMESTAMP + INTERVAL '10' MINUTE END
+        WHERE admin_id = #{value}
+    </update>
+    <update id="success">
+        UPDATE npzy_admin SET failed_attempts = 0, locked_until = NULL WHERE admin_id = #{value}
+    </update>
+    <update id="change">
+        UPDATE npzy_admin SET password_hash = #{digest}, auth_version = auth_version + 1,
+            password_changed_at = SYSTIMESTAMP, failed_attempts = 0, locked_until = NULL
+        WHERE admin_id = #{id} AND enabled = 'Y' AND auth_version = #{version}
+    </update>
+</mapper>

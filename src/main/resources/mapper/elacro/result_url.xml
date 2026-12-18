@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr">
+    <!-- For a date shared with a legacy row, prefer the saved reading. -->
+    <select id="resultSelect" resultType="Result_Url_VO">
+        SELECT TO_CHAR(reading_day, 'YYYY-MM-DD') AS result_date, MAX(history_id) AS historyId
+        FROM (
+            SELECT fortune_date AS reading_day, history_id
+            FROM fortune_history WHERE id = #{id}
+            UNION ALL
+            SELECT TRUNC(result_date), CAST(NULL AS NUMBER)
+            FROM url_tb WHERE id = #{id} AND result_date IS NOT NULL
+        )
+        GROUP BY reading_day
+        ORDER BY reading_day DESC
+    </select>
+</mapper>

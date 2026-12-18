@@ -1,0 +1,39 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="field-row">
+    <div class="field">
+        <label for="mbti">MBTI</label>
+        <select id="mbti" name="mbti" required>
+            <option value="">MBTI 선택</option>
+            <c:forTokens var="type" items="ISTJ,ISTP,ISFJ,ISFP,INTJ,INTP,INFJ,INFP,ESTJ,ESTP,ESFJ,ESFP,ENTJ,ENTP,ENFJ,ENFP" delims="," varStatus="row">
+                <option value="${row.count}">${type}</option>
+            </c:forTokens>
+        </select>
+        <a class="test-link mbti-help" href="https://answer.moaform.com/answers/EnPBng"
+           target="_blank" rel="noopener noreferrer" aria-label="MBTI를 모르시나요? (새 탭에서 열기)">
+            MBTI를 모르시나요?
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>
+        </a>
+    </div>
+    <div class="field">
+        <label for="ani">띠</label>
+        <select id="ani" name="ani" required>
+            <option value="">띠 선택</option>
+            <c:forTokens var="animal" items="쥐,소,호랑이,토끼,용,뱀,말,양,원숭이,닭,개,돼지" delims="," varStatus="row">
+                <option value="${row.count}">${animal}띠</option>
+            </c:forTokens>
+        </select>
+    </div>
+</div>
+<fieldset class="field">
+    <legend>성별</legend>
+    <div class="segments">
+        <label>
+            <input type="radio" name="gender" value="${guest ? '남자' : 'M'}" ${param.gender eq 'M' ? 'checked' : ''} required>
+            <span>남자</span>
+        </label>
+        <label>
+            <input type="radio" name="gender" value="${guest ? '여자' : 'F'}" ${param.gender eq 'F' ? 'checked' : ''} required>
+            <span>여자</span>
+        </label>
+    </div>
+</fieldset>

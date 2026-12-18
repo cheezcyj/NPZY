@@ -1,0 +1,131 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<c:set var="categories" value="고백운,데이트운,상사운,퇴사운,투자운" />
+<c:set var="pageTitle" value="${publicShare ? '공유받은 운세' : (historical ? '운세 기록' : '오늘의 운세')}" />
+<c:if test="${not publicShare and not unavailable}">
+    <c:set var="animals" value="${fn:split('쥐,소,호랑이,토끼,용,뱀,말,양,원숭이,닭,개,돼지', ',')}" />
+    <c:set var="mbtiName" value="${fn:toUpperCase(fn:substringBefore(fn:substringAfter(mbtiImage, '/mbti/'), '.png'))}" />
+    <c:forTokens var="code" items="mouse,cow,tiger,rabbit,dragon,snake,horse,sheep,monkey,rooster,dog,pig" delims="," varStatus="row">
+        <c:set var="filename" value="/${code}.png" />
+        <c:if test="${fn:endsWith(animalImage, filename)}">
+            <c:set var="animalName" value="${animals[row.index]}" />
+        </c:if>
+    </c:forTokens>
+</c:if>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <title>${pageTitle} | NEPALZZAYA</title>
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <jsp:include page="head.jsp" />
+    <link rel="stylesheet" href="${CP}/resources/css/member.css?v=20261218-center">
+    <c:if test="${not publicShare}">
+        <script defer src="${CP}/resources/js/fortune-result.js"></script>
+    </c:if>
+</head>
+<body class="inner-page${not publicShare and not historical and not unavailable and not empty list ? ' today-result' : ''}">
+<c:if test="${not publicShare}">
+    <jsp:include page="header.jsp" />
+</c:if>
+<main class="inner-main">
+    <section class="sheet sheet-wide result">
+        <c:choose>
+            <c:when test="${publicShare and (unavailable or empty list)}">
+                <h1>공유 링크를 열 수 없어요</h1>
+                <p class="member-copy">보낸 사람에게 새 링크를 요청해 주세요.</p>
+                <a class="btn btn-primary" href="${CP}/user/mainPage.do">홈으로</a>
+            </c:when>
+            <c:when test="${not publicShare and not guest and empty sessionScope.user}">
+                <h1>${pageTitle}</h1>
+                <p class="member-copy">로그인하면 내 운세를 볼 수 있어요.</p>
+                <a class="btn btn-primary" href="${CP}/ELCARO/loginView.do">로그인</a>
+            </c:when>
+            <c:when test="${unavailable or empty list}">
+                <h1>운세를 불러오지 못했어요</h1>
+                <c:choose>
+                    <c:when test="${historical}">
+                        <a class="btn btn-primary" href="${CP}/ELCARO/resultSelect.do">운세 기록으로</a>
+                    </c:when>
+                    <c:otherwise>
+                        <a class="btn btn-primary" href="${CP}/ELCARO/${guest ? 'notMemberInsert' : 'myPage'}.do">돌아가기</a>
+                    </c:otherwise>
+                </c:choose>
+            </c:when>
+            <c:otherwise>
+                <c:choose>
+                    <c:when test="${publicShare}">
+                        <h1>${pageTitle}</h1>
+                    </c:when>
+                    <c:otherwise>
+                        <c:if test="${not empty animalName}">
+                            <div class="zodiac">
+                                <img class="mascot" src="<c:out value='${animalImage}'/>" alt="">
+                            </div>
+                        </c:if>
+                        <h1><c:choose>
+                            <c:when test="${guest}"><span id="guest-name"></span></c:when>
+                            <c:when test="${not empty outVO.nick}"><c:out value="${outVO.nick}"/>님의 </c:when>
+                        </c:choose>${historical ? '운세 기록' : '오늘 운세'}</h1>
+                    </c:otherwise>
+                </c:choose>
+                <p class="result-profile">
+                    <time><c:out value="${fortuneDate}"/></time>
+                    <c:if test="${not publicShare and not empty mbtiName and not empty animalName}">
+                        <span><c:out value="${mbtiName}"/> · ${animalName}띠</span>
+                    </c:if>
+                </p>
+                <c:if test="${not publicShare}">
+                    <div class="tabs" role="tablist" aria-label="운세 종류">
+                        <c:forTokens var="category" items="${categories}" delims="," varStatus="row">
+                            <button type="button" role="tab" id="tab-${row.count}" aria-controls="luck-${row.count}"
+                                    aria-selected="${row.first}" tabindex="${row.first ? 0 : -1}">${category}</button>
+                        </c:forTokens>
+                    </div>
+                </c:if>
+                <c:forTokens var="category" items="${categories}" delims="," varStatus="row">
+                    <c:set var="message" value="" />
+                    <c:forEach var="entry" items="${list}">
+                        <c:if test="${entry.luck_ty eq row.count * 10}">
+                            <c:set var="message" value="${entry.luck}" />
+                        </c:if>
+                    </c:forEach>
+                    <c:if test="${empty message}"><c:set var="message" value="이 항목의 운세가 아직 없어요." /></c:if>
+                    <c:choose>
+                        <c:when test="${publicShare}">
+                            <section class="shared-reading">
+                                <h2>${category}</h2>
+                                <p class="reading"><c:out value="${message}"/></p>
+                            </section>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="reading" role="tabpanel" id="luck-${row.count}" aria-labelledby="tab-${row.count}"
+                                 tabindex="0" ${row.first ? '' : 'hidden'}><c:out value="${message}"/></div>
+                        </c:otherwise>
+                    </c:choose>
+                </c:forTokens>
+                <c:choose>
+                    <c:when test="${publicShare}">
+                        <a class="btn btn-primary" href="${CP}/user/mainPage.do">홈으로</a>
+                    </c:when>
+                    <c:when test="${guest}">
+                        <a class="btn btn-primary" href="${CP}/resources/Ne02_QuestionMemeber.html">다시 보기 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></a>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="field-row">
+                            <a class="btn btn-subtle" href="${CP}/ELCARO/${historical ? 'resultSelect' : 'myPage'}.do">${historical ? '운세 기록' : '마이페이지'}</a>
+                            <c:if test="${not empty historyId}">
+                                <a class="btn btn-primary" href="${CP}/ELCARO/shareDesiredURL.do?historyId=<c:out value='${historyId}'/>">공유하기</a>
+                            </c:if>
+                        </div>
+                        <c:if test="${empty historyId}">
+                            <p class="form-note">저장된 기록이 있어야 공유할 수 있어요.</p>
+                        </c:if>
+                    </c:otherwise>
+                </c:choose>
+            </c:otherwise>
+        </c:choose>
+    </section>
+</main>
+</body>
+</html>

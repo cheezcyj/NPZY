@@ -1,0 +1,7 @@
+.inner-page .site-header { justify-content: center; padding: 38px 16px 18px; }
+.inner-page .brand { font-size: clamp(23px, 4vw, 32px); }
+.inner-page .sheet { width: min(440px, 100%); }
+.inner-page .sheet h1 { font-family: inherit; font-size: 30px; font-weight: 760; letter-spacing: -.04em; margin: 5px 0 32px; }
+.inner-page .sheet button { font-size: 19px; }
+.inner-page .form-note a { color: var(--muted); }
+.inner-page [role=status] { color: var(--gold); }

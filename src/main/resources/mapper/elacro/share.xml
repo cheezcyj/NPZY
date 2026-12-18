@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.share">
+    <select id="findOwned" resultType="ShareVO">
+        SELECT h.history_id AS historyId, TO_CHAR(h.fortune_date, 'YYYY-MM-DD') AS fortuneDate,
+               s.token_hash AS tokenHash,
+               TO_CHAR(s.expires_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD HH24:MI:SS') AS expiresAt
+        FROM fortune_history h
+        LEFT JOIN fortune_share s ON s.history_id = h.history_id AND s.expires_at > SYSTIMESTAMP
+        WHERE h.id = #{id}
+        <choose>
+            <when test="historyId != null">AND h.history_id = #{historyId}</when>
+            <otherwise>AND h.fortune_date = (SELECT MAX(fortune_date) FROM fortune_history WHERE id = #{id})</otherwise>
+        </choose>
+    </select>
+
+    <select id="lockOwned" resultType="long">
+        SELECT history_id FROM fortune_history
+        WHERE history_id = #{historyId} AND id = #{id}
+        FOR UPDATE
+    </select>
+
+    <delete id="remove">
+        DELETE FROM fortune_share WHERE history_id = #{historyId}
+        AND EXISTS (SELECT 1 FROM fortune_history WHERE history_id = #{historyId} AND id = #{id})
+    </delete>
+
+    <insert id="create">
+        INSERT INTO fortune_share (share_id, history_id, token_hash, expires_at)
+        SELECT fortune_share_seq.NEXTVAL, history_id, #{tokenHash}, SYSTIMESTAMP + INTERVAL '7' DAY
+        FROM fortune_history WHERE history_id = #{historyId} AND id = #{id}
+    </insert>
+
+    <resultMap type="ShareVO" id="publicReading">
+        <id property="fortuneDate" column="reading_date"/>
+        <collection property="lines" ofType="com.pcwk.ehr.result.FortuneLine">
+            <id property="luck_ty" column="luck_type"/>
+            <result property="luck" column="result_text"/>
+        </collection>
+    </resultMap>
+    <select id="shared" resultMap="publicReading">
+        SELECT TO_CHAR(h.fortune_date, 'YYYY-MM-DD') AS reading_date, d.luck_type, d.result_text
+        FROM fortune_share s
+        JOIN fortune_history h ON h.history_id = s.history_id
+        JOIN fortune_detail d ON d.history_id = h.history_id
+        WHERE s.token_hash = #{tokenHash} AND s.expires_at > SYSTIMESTAMP
+        ORDER BY d.luck_type
+    </select>
+</mapper>

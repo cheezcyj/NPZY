@@ -1,0 +1,5 @@
+# Copy to the Tomcat instance's conf/npzy directory as database.properties.
+# Use a dedicated Oracle schema. Keep local values outside the repository.
+jdbc.url=jdbc:oracle:thin:@127.0.0.1:1521:XE
+jdbc.username=
+jdbc.password=

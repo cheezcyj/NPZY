@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.result">
+    <select id="lockProfile" resultType="ResultVO">
+        SELECT acc.id, acc.nickname AS nick, acc.mbti, acc.ani, acc.gender,
+               m.img_src AS mbtiSrc, a.img_src AS aniSrc
+        FROM account_tb acc
+        JOIN mbti_tb m ON m.mbti = acc.mbti
+        JOIN ani_tb a ON a.ani = acc.ani
+        WHERE acc.id = #{id}
+        FOR UPDATE OF acc.id
+    </select>
+
+    <select id="guestProfile" resultType="ResultVO">
+        SELECT m.mbti, m.img_src AS mbtiSrc, a.ani, a.img_src AS aniSrc
+        FROM mbti_tb m CROSS JOIN ani_tb a
+        WHERE m.mbti = #{mbti} AND a.ani = #{ani}
+    </select>
+
+    <!-- Rank distinct messages in a stable order for each profile and category.
+         Advance one position per Korean calendar day. Just hashing a date can repeat yesterday. -->
+    <select id="getLuck" resultType="com.pcwk.ehr.result.FortuneLine">
+        WITH candidates AS (
+            SELECT luck_ty, MIN(seq) AS seq, TRIM(luck) AS luck
+            FROM luck_text_tb
+            WHERE luck_ty IN (10,20,30,40,50) AND TRIM(luck) IS NOT NULL
+            GROUP BY luck_ty, TRIM(luck)
+        ), ranked AS (
+            SELECT luck_ty, seq, luck,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY luck_ty ORDER BY
+                       ORA_HASH(#{mbti} || ':' || #{gender} || ':' || #{ani} || ':' || luck_ty || ':' || seq), seq
+                   ) AS position_no,
+                   COUNT(*) OVER (PARTITION BY luck_ty) AS pool_size
+            FROM candidates
+        )
+        SELECT luck_ty, seq, luck
+        FROM ranked
+        WHERE position_no = 1 + MOD(TO_DATE(#{fortuneDate}, 'YYYY-MM-DD') - DATE '1970-01-01', pool_size)
+        ORDER BY luck_ty
+    </select>
+
+    <select id="findSaved" resultType="ResultVO">
+        SELECT h.history_id AS historyId, TO_CHAR(h.fortune_date, 'YYYY-MM-DD') AS fortuneDate,
+               acc.nickname AS nick, m.img_src AS mbtiSrc, a.img_src AS aniSrc
+        FROM fortune_history h
+        JOIN account_tb acc ON acc.id = h.id
+        JOIN mbti_tb m ON m.mbti = h.mbti
+        JOIN ani_tb a ON a.ani = h.ani
+        WHERE h.id = #{id}
+        <choose>
+            <when test="historyId != null">AND h.history_id = #{historyId}</when>
+            <otherwise>AND h.fortune_date = TO_DATE(#{fortuneDate}, 'YYYY-MM-DD')</otherwise>
+        </choose>
+    </select>
+
+    <select id="savedLines" resultType="com.pcwk.ehr.result.FortuneLine">
+        SELECT luck_type AS luck_ty, result_text AS luck
+        FROM fortune_detail WHERE history_id = #{historyId}
+        ORDER BY luck_type
+    </select>
+
+    <insert id="saveHistory" parameterType="ResultVO">
+        <selectKey keyProperty="historyId" resultType="long" order="BEFORE">
+            SELECT fortune_history_seq.NEXTVAL FROM dual
+        </selectKey>
+        INSERT INTO fortune_history (history_id, id, fortune_date, mbti, gender, ani)
+        VALUES (#{historyId}, #{id}, TO_DATE(#{fortuneDate}, 'YYYY-MM-DD'), #{mbti}, #{gender}, #{ani})
+    </insert>
+
+    <insert id="saveLine">
+        INSERT INTO fortune_detail (detail_id, history_id, luck_type, luck_seq, result_text)
+        VALUES (fortune_detail_seq.NEXTVAL, #{historyId}, #{line.luck_ty}, #{line.seq}, #{line.luck})
+    </insert>
+</mapper>

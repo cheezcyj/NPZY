@@ -1,0 +1,49 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<c:set var="CP" value="${pageContext.request.contextPath}"/>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${title} | NEPALZZAYA 관리자</title>
+    <link rel="icon" href="${CP}/resources/images/moon.svg">
+    <link rel="stylesheet" href="${CP}/resources/css/admin.css">
+    <c:if test="${active eq 'members' or active eq 'fortunes'}">
+        <link rel="stylesheet" href="${CP}/resources/css/admin-${active}.css">
+    </c:if>
+    <script defer src="${CP}/resources/js/admin.js"></script>
+</head>
+<body>
+<%@ include file="icons.jspf" %>
+<a href="#content" class="skip">본문으로 이동</a>
+<aside class="rail">
+    <div class="rail-top">
+        <a class="brand" href="${CP}/admin/dashboard.do" aria-label="NEPALZZAYA 운영 현황"><img src="${CP}/resources/images/moon.svg" alt="">NEPALZZAYA</a>
+        <span class="admin-label">관리자</span>
+        <button type="button" id="more" aria-label="계정 메뉴" aria-expanded="false" aria-controls="account-nav"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+    <nav class="main-nav" aria-label="관리 메뉴">
+        <a href="${CP}/admin/dashboard.do" ${active eq 'dashboard' ? 'aria-current="page"' : ''}><svg class="ico" aria-hidden="true"><use href="#i-dashboard"/></svg><span>운영 현황</span></a>
+        <a href="${CP}/admin/members.do" ${active eq 'members' ? 'aria-current="page"' : ''}><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>회원 관리</span></a>
+        <a href="${CP}/admin/fortunes.do" ${active eq 'fortunes' ? 'aria-current="page"' : ''}><svg class="ico" aria-hidden="true"><use href="#i-docs"/></svg><span>운세 문구 관리</span></a>
+        <a href="${CP}/admin/stats.do" ${active eq 'stats' ? 'aria-current="page"' : ''}><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span>통계 분석</span></a>
+    </nav>
+    <nav id="account-nav" class="account-nav" aria-label="계정 메뉴">
+        <a href="${CP}/user/mainPage.do" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-site"/></svg> 사이트 보기</a>
+        <a href="${CP}/admin/password.do" ${active eq 'password' ? 'aria-current="page"' : ''}><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> 비밀번호 변경</a>
+        <form action="${CP}/admin/logout.do" method="post">
+            <input type="hidden" name="adminCsrf" value="${adminCsrf}">
+            <button type="submit"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> 로그아웃</button>
+        </form>
+    </nav>
+</aside>
+<main id="content">
+    <div class="page-title">
+        <h1>${title}</h1>
+        <c:if test="${not empty dateLabel}">
+            <span class="date-label"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> ${dateLabel}</span>
+            <button type="button" class="btn" id="refresh"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> 새로고침</button>
+        </c:if>
+    </div>

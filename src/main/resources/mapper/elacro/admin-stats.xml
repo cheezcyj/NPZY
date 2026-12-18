@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pcwk.ehr.admin.stats">
+    <sql id="kstClock">
+        SELECT TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'Asia/Seoul' AS DATE)) AS today
+        FROM dual
+    </sql>
+
+    <select id="summary" resultType="map">
+        WITH calendar AS (<include refid="kstClock"/>),
+        accounts AS (
+            SELECT COUNT(*) AS member_count,
+                   COUNT(CASE WHEN a.account_status = 'SUSPENDED' THEN 1 END) AS suspended_count,
+                   COUNT(CASE WHEN a.joined_at IS NULL THEN 1 END) AS unknown_count,
+                   COUNT(CASE WHEN a.joined_at >= FROM_TZ(CAST(c.today AS TIMESTAMP), 'Asia/Seoul')
+                              AND a.joined_at &lt; FROM_TZ(CAST(c.today + 1 AS TIMESTAMP), 'Asia/Seoul')
+                              THEN 1 END) AS signup_count
+            FROM account_tb a CROSS JOIN calendar c
+        )
+        SELECT a.member_count AS "members", a.suspended_count AS "suspended",
+               a.signup_count AS "signups", a.unknown_count AS "unknownJoined",
+               NVL(s.member_views, 0) + NVL(s.guest_views, 0) AS "views",
+               NVL(s.member_views, 0) AS "memberViews", NVL(s.guest_views, 0) AS "guestViews",
+               (SELECT TO_CHAR(MIN(stat_day), 'YYYY-MM-DD') FROM fortune_daily_stats) AS "trackingFrom",
+               (SELECT COUNT(*) FROM luck_text_tb) AS "fortunes",
+               (SELECT COUNT(*) FROM fortune_share WHERE expires_at > SYSTIMESTAMP) AS "shares"
+        FROM calendar c
+        CROSS JOIN accounts a
+        LEFT JOIN fortune_daily_stats s ON s.stat_day = c.today
+    </select>
+
+    <select id="daily" resultType="map">
+        WITH calendar AS (<include refid="kstClock"/>),
+        dates AS (
+            SELECT today - #{days} + LEVEL AS stat_day FROM calendar
+            CONNECT BY LEVEL &lt;= #{days}
+        ), joined AS (
+            SELECT TRUNC(CAST(a.joined_at AT TIME ZONE 'Asia/Seoul' AS DATE)) AS joined_day,
+                   COUNT(*) AS signup_count
+            FROM account_tb a CROSS JOIN calendar c
+            WHERE a.joined_at >= FROM_TZ(CAST(c.today - #{days} + 1 AS TIMESTAMP), 'Asia/Seoul')
+              AND a.joined_at &lt; FROM_TZ(CAST(c.today + 1 AS TIMESTAMP), 'Asia/Seoul')
+            GROUP BY TRUNC(CAST(a.joined_at AT TIME ZONE 'Asia/Seoul' AS DATE))
+        )
+        SELECT TO_CHAR(d.stat_day, 'YYYY-MM-DD') AS "day",
+               NVL(s.member_views, 0) AS "memberViews",
+               NVL(s.guest_views, 0) AS "guestViews",
+               NVL(j.signup_count, 0) AS "signups"
+        FROM dates d
+        LEFT JOIN fortune_daily_stats s ON s.stat_day = d.stat_day
+        LEFT JOIN joined j ON j.joined_day = d.stat_day
+        ORDER BY d.stat_day
+    </select>
+
+    <resultMap id="distribution" type="map">
+        <id column="code" property="code" javaType="java.lang.Integer"/>
+        <result column="label" property="label" javaType="java.lang.String"/>
+        <result column="total" property="total" javaType="java.lang.Long"/>
+    </resultMap>
+
+    <select id="mbti" resultMap="distribution">
+        SELECT m.mbti AS "code", m.mbti_type AS "label", COUNT(a.mbti) AS "total"
+        FROM mbti_tb m LEFT JOIN account_tb a ON a.mbti = m.mbti
+        GROUP BY m.mbti, m.mbti_type
+        ORDER BY m.mbti
+    </select>
+
+    <select id="animals" resultMap="distribution">
+        SELECT t.ani AS "code",
+               CASE t.ani
+                   WHEN 1 THEN '쥐띠' WHEN 2 THEN '소띠' WHEN 3 THEN '호랑이띠'
+                   WHEN 4 THEN '토끼띠' WHEN 5 THEN '용띠' WHEN 6 THEN '뱀띠'
+                   WHEN 7 THEN '말띠' WHEN 8 THEN '양띠' WHEN 9 THEN '원숭이띠'
+                   WHEN 10 THEN '닭띠' WHEN 11 THEN '개띠' WHEN 12 THEN '돼지띠'
+               END AS "label", COUNT(a.ani) AS "total"
+        FROM ani_tb t LEFT JOIN account_tb a ON a.ani = t.ani
+        GROUP BY t.ani
+        ORDER BY t.ani
+    </select>
+
+    <select id="categories" resultMap="distribution">
+        WITH categories AS (
+            SELECT 10 AS code, '고백운' AS label FROM dual
+            UNION ALL SELECT 20, '데이트운' FROM dual
+            UNION ALL SELECT 30, '상사운' FROM dual
+            UNION ALL SELECT 40, '퇴사운' FROM dual
+            UNION ALL SELECT 50, '투자운' FROM dual
+        )
+        SELECT c.code AS "code", c.label AS "label", COUNT(t.luck_ty) AS "total"
+        FROM categories c LEFT JOIN luck_text_tb t ON t.luck_ty = c.code
+        GROUP BY c.code, c.label
+        ORDER BY c.code
+    </select>
+
+    <sql id="incrementCounters">
+        UPDATE fortune_daily_stats
+        SET member_views = member_views + (1 - v_guest),
+            guest_views = guest_views + v_guest
+        WHERE stat_day = v_day;
+    </sql>
+
+    <update id="recordView" timeout="2">
+        DECLARE
+            v_day DATE := TO_DATE(#{date,jdbcType=VARCHAR}, 'FXYYYY-MM-DD');
+            v_guest PLS_INTEGER := #{guest,jdbcType=INTEGER};
+        BEGIN
+            <include refid="incrementCounters"/>
+            IF SQL%ROWCOUNT = 0 THEN
+                BEGIN
+                    INSERT INTO fortune_daily_stats (stat_day, member_views, guest_views)
+                    VALUES (v_day, 1 - v_guest, v_guest);
+                EXCEPTION
+                    WHEN DUP_VAL_ON_INDEX THEN
+                        -- Another request has already created the first row of the day.
+                        <include refid="incrementCounters"/>
+                END;
+            END IF;
+        END;
+    </update>
+</mapper>
